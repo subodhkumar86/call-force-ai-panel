@@ -6,6 +6,8 @@ use App\Models\Campaign;
 use App\Models\CampaignContact;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\Cell\StringValueBinder;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class CampaignContactImporter
@@ -22,8 +24,20 @@ class CampaignContactImporter
      */
     public function parseAndValidate(UploadedFile $file, int $organizationId): array
     {
-        $spreadsheet = IOFactory::load($file->getRealPath());
-        $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+        $ext = strtolower($file->getClientOriginalExtension());
+        if (in_array($ext, ['csv', 'txt'], true)) {
+            $rows = [];
+            if (($handle = fopen($file->getRealPath(), 'r')) !== false) {
+                while (($data = fgetcsv($handle)) !== false) {
+                    $rows[] = $data;
+                }
+                fclose($handle);
+            }
+        } else {
+            Cell::setValueBinder(new StringValueBinder());
+            $spreadsheet = IOFactory::load($file->getRealPath());
+            $rows = $spreadsheet->getActiveSheet()->toArray(null, false, false, false);
+        }
 
         if (count($rows) < 2) {
             throw ValidationException::withMessages([
