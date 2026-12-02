@@ -15,7 +15,12 @@ if [ "${SEED_ON_BOOT:-true}" = "true" ]; then
   fi
 fi
 
-# Run queue worker in background so campaigns & queued emails work on single-container free tiers
-php artisan queue:work --sleep=3 --tries=3 --max-time=3600 &
+# Resilient background queue worker loop (auto-restarts if max-time is reached)
+(
+  while true; do
+    php artisan queue:work --sleep=3 --tries=3 --max-time=3600 || true
+    sleep 2
+  done
+) &
 
 exec php artisan serve --host=0.0.0.0 --port="${PORT:-8000}"
