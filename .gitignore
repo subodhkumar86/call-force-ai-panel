@@ -1,0 +1,9 @@
+# Root ignores
+.DS_Store
+Thumbs.db
+*.log
+.env
+backend/.env
+backend/database/database.sqlite
+frontend/.env
+frontend/.env.local
