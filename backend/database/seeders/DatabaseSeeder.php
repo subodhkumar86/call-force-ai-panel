@@ -52,24 +52,34 @@ class DatabaseSeeder extends Seeder
             'webhook_secret' => 'whsec_CallForceDemoWebhookSecret00000000000000000000001a2b',
         ]);
 
-        $packages = collect([
-            ['name' => 'Starter 1K', 'description' => '1,000 voice AI credits for small teams', 'price_cents' => 4900, 'credits' => 1000, 'status' => 'active'],
-            ['name' => 'Growth 5K', 'description' => '5,000 voice AI credits with priority routing', 'price_cents' => 19900, 'credits' => 5000, 'status' => 'active'],
-            ['name' => 'Scale 20K', 'description' => '20,000 voice AI credits for outbound campaigns', 'price_cents' => 69900, 'credits' => 20000, 'status' => 'active'],
-            ['name' => 'Enterprise 100K', 'description' => '100,000 voice AI credits with dedicated SIP trunks', 'price_cents' => 299900, 'credits' => 100000, 'status' => 'active'],
-        ])->map(fn ($p) => Package::create($p));
+        $packages = Package::count() > 0
+            ? Package::all()
+            : collect([
+                ['name' => 'Starter 1K', 'description' => '1,000 voice AI credits for small teams', 'price_cents' => 4900, 'credits' => 1000, 'status' => 'active'],
+                ['name' => 'Growth 5K', 'description' => '5,000 voice AI credits with priority routing', 'price_cents' => 19900, 'credits' => 5000, 'status' => 'active'],
+                ['name' => 'Scale 20K', 'description' => '20,000 voice AI credits for outbound campaigns', 'price_cents' => 69900, 'credits' => 20000, 'status' => 'active'],
+                ['name' => 'Enterprise 100K', 'description' => '100,000 voice AI credits with dedicated SIP trunks', 'price_cents' => 299900, 'credits' => 100000, 'status' => 'active'],
+            ])->map(fn ($p) => Package::create($p));
 
-        $faker = fake();
+        if (Organization::count() > 0) {
+            return;
+        }
+
+        $companies = ['Northstar', 'Apex', 'Veridian', 'Cobalt', 'Vanguard', 'Summit', 'Horizon', 'Nexus', 'Pulse', 'Stratos', 'Meridian', 'Vector'];
+        $suffixes = ['Labs', 'Logistics', 'Health', 'Retail', 'Systems', 'Cloud', 'Dynamics', 'Finance', 'Group', 'Solutions'];
+        $firstNames = ['Maya', 'Liam', 'Sofia', 'Noah', 'Aria', 'Ethan', 'Zoe', 'Lucas', 'Chloe', 'Mateo', 'Nora', 'Caleb'];
+        $lastNames = ['Lin', 'Patel', 'Gomez', 'Kim', 'Shah', 'Brooks', 'Reed', 'Hayes', 'Park', 'Diaz', 'Cole', 'Ross'];
         $orgRows = [];
         $now = now();
 
         for ($i = 1; $i <= 55; $i++) {
-            $name = $faker->company()." {$i}";
+            $base = $companies[$i % count($companies)].' '.$suffixes[($i * 3) % count($suffixes)];
+            $name = "{$base} {$i}";
             $createdAt = $now->copy()->subDays(random_int(1, 340));
             $orgRows[] = [
                 'name' => $name,
                 'slug' => Str::slug($name).'-'.Str::lower(Str::random(4)),
-                'email' => "ops{$i}@".Str::slug($faker->domainWord()).'.example.com',
+                'email' => "ops{$i}@".Str::slug($base).'.example.com',
                 'status' => $i <= 44 ? 'active' : 'inactive',
                 'wallet_balance' => round(random_int(100, 15000) + (random_int(0, 99) / 100), 4),
                 'max_concurrent_calls' => random_int(2, 8),
@@ -96,7 +106,7 @@ class DatabaseSeeder extends Seeder
 
             $agentRows[] = [
                 'organization_id' => $orgId,
-                'name' => $faker->firstName().' AI '.($direction === 'outbound' ? 'Dialer' : 'Concierge')." #{$i}",
+                'name' => $firstNames[$i % count($firstNames)].' AI '.($direction === 'outbound' ? 'Dialer' : 'Concierge')." #{$i}",
                 'phone_number' => '+1415'.str_pad((string) (5500000 + $i), 7, '0', STR_PAD_LEFT),
                 'voice' => $voices[array_rand($voices)],
                 'languages' => json_encode($langSets[array_rand($langSets)]),
@@ -218,9 +228,9 @@ class DatabaseSeeder extends Seeder
                     'campaign_id' => $campaign->id,
                     'organization_id' => $orgId,
                     'phone' => '+14156'.str_pad((string) ($idx * 1000 + $c), 6, '0', STR_PAD_LEFT),
-                    'name' => $faker->name(),
+                    'name' => $firstNames[$c % count($firstNames)].' '.$lastNames[($c + $idx) % count($lastNames)],
                     'context' => 'Interested in AI voice automation',
-                    'custom_fields' => json_encode(['company' => $faker->company(), 'tier' => 'pro']),
+                    'custom_fields' => json_encode(['company' => $companies[$c % count($companies)].' '.$suffixes[$c % count($suffixes)], 'tier' => 'pro']),
                     'status' => $status,
                     'attempts' => $status === 'pending' || $status === 'cancelled' ? 0 : 1,
                     'duration_seconds' => $status === 'ended' ? random_int(25, 190) : 0,
